@@ -191,7 +191,8 @@ loja:2;Match Leave-in;O Boticário;;;;
     final bytes = File('assets/catalog/anvisa_catalog.json.gz').readAsBytesSync();
     final parsed = await SeedLoader.parseBytes(bytes, gzipped: true);
     expect(parsed.errors, isEmpty);
-    expect(parsed.records.length, greaterThan(20000));
+    expect(parsed.records.length, greaterThan(15000));
+    expect(parsed.records.map((r) => r.brand).toSet(), {'Avon', 'Natura', 'Eudora', 'O Boticário'});
     expect(parsed.meta['versao'], isNotEmpty);
     for (final r in parsed.records) {
       expect(r.externalId, startsWith('anvisa:'));
@@ -219,6 +220,8 @@ loja:2;Match Leave-in;O Boticário;;;;
     for (final b in ['Avon', 'Natura', 'Eudora', 'O Boticário']) {
       expect(byBrand[b], greaterThan(1000), reason: b);
     }
+    expect(byBrand.keys.toSet(), {'Avon', 'Natura', 'Eudora', 'O Boticário'},
+        reason: 'somente as quatro marcas');
     // Descontinuados ficam ocultos por padrão, mas continuam pesquisáveis.
     final all = await repo.search(const CatalogQuery(text: 'kaiak', limit: 5000));
     final visible =
@@ -227,4 +230,35 @@ loja:2;Match Leave-in;O Boticário;;;;
     expect(visible.every((v) => v.product.status != CommercialStatus.descontinuado), isTrue);
     expect(await db.select(db.storeInventory).get(), isEmpty);
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('nova versão do catálogo embarcado remove marcas retiradas, preservando o estoque', () async {
+    CatalogRecord rec(String id, String name, String brand) => CatalogRecord(
+        rowNumber: 1,
+        externalId: id,
+        name: name,
+        brand: brand,
+        source: SeedLoader.anvisaSource);
+    final loader = SeedLoader(db);
+    await loader.loadParsed(
+        CatalogParseResult([
+          rec('anvisa:1', 'VULT BASE', 'Vult'),
+          rec('anvisa:2', 'VULT BATOM', 'Vult'),
+          rec('anvisa:3', 'NATURA EKOS X', 'Natura'),
+        ], [], meta: {'versao': 'v1'}),
+        source: SeedLoader.anvisaUpdateSource,
+        prune: true);
+    final batom = (await repo.findByCode('anvisa:2'))!;
+    await InventoryService(db).addStock(
+        StockEntryInput(productId: batom.product.id, quantity: 2, costCents: 100, saleCents: 200));
+
+    await loader.loadParsed(
+        CatalogParseResult([rec('anvisa:3', 'NATURA EKOS X', 'Natura')], [],
+            meta: {'versao': 'v2'}),
+        source: SeedLoader.anvisaUpdateSource,
+        prune: true);
+    expect(await repo.findByCode('anvisa:1'), isNull, reason: 'removido');
+    expect(await repo.findByCode('anvisa:2'), isNotNull, reason: 'está no estoque');
+    expect(await repo.findByCode('anvisa:3'), isNotNull);
+    expect((await repo.countByBrand()).keys, containsAll(['Vult', 'Natura']));
+  });
 }

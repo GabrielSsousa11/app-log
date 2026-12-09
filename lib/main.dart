@@ -51,7 +51,8 @@ class _EssenceProAppState extends State<EssenceProApp> {
         final parsed = await SeedLoader.parseBytes(
             data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
             gzipped: seed.gzipped);
-        await loader.loadParsed(parsed, source: seed.updateSource, fileName: seed.fileName);
+        await loader.loadParsed(parsed,
+            source: seed.updateSource, fileName: seed.fileName, prune: seed.prune);
       }
       setState(() => _services = AppServices(db, paths, FlutterImageEncoder()));
     } catch (e) {

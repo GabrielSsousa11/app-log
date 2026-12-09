@@ -42,6 +42,7 @@ BOTICARIO_LINES = [
     'DR. BOTICA', 'DR BOTICA', 'BOTI BABY', 'BOTI.SUN', 'BOTI SUN', 'BOTI ', 'BOTICOLLECTION',
     'UOMINI', 'ARBO', 'LIZ ', 'CELEBRE', 'ELYSEE', 'ACCORDES', 'THATY', 'STYLETTO', 'CONNEXION',
     'INSENSATEZ', 'CLASH', 'HER CODE', 'KALANIT', 'FLEUR D AGE', 'MEN ', 'O BOTICARIO', 'BOTICARIO',
+    'CAPRICHO', 'LINDA', 'PORTINARI',
 ]
 EUDORA_LINES = [
     'EUDORA', 'SIAGE', 'INSTANCE', 'NIINA', 'GLAM ', 'CLUB 6', 'KISS ME', 'SOUL', 'AURIEN',
@@ -53,6 +54,12 @@ OTHER_BOTICA = [
     ('AUSTRALIAN GOLD', 'Australian Gold'), ('LEE STAFFORD', 'Lee Stafford'), ('NUXE', 'Nuxe'),
     ('BIO-OIL', 'Bio-Oil'), ('SINFULCOLORS', 'Sinful Colors'), ('PAMPERS', 'Pampers'),
 ]
+AVON_LINES = ['ADVANCE TECHNIQUES', 'TECHNIQUES', 'COLOR TREND', 'TAPAGE', 'CHRISTIAN LACROIX']
+
+# Somente estas marcas entram no catálogo; itens de outras marcas dos grupos
+# (Vult, Aesop, Korres...) e itens cuja marca não foi identificada são excluídos.
+KEEP_BRANDS = {'O Boticário', 'Eudora', 'Natura', 'Avon'}
+
 NATURA_LINES = [
     'NATURA', 'EKOS', 'TODODIA', 'CHRONOS', 'UNA ', 'FACES', 'ESSENCIAL', 'KAIAK', 'HUMOR', 'LUNA',
     'BIOGRAFIA', 'PLANT', 'LUMINA', 'SOU ', 'MAMAE E BEBE', 'NATURE', 'BOTHANICA', 'SEVE', 'KRISKA',
@@ -72,11 +79,11 @@ def classify_brand(group, n):
     if group == 'Avon':
         if n.startswith('KORRES'):
             return 'Korres', True
-        if has_word(n, 'AVON') or n.startswith('MARK') or starts(n, ['ADVANCE TECHNIQUES', 'COLOR TREND', 'TAPAGE']):
+        if has_word(n, 'AVON') or n.startswith('MARK') or starts(n, AVON_LINES):
             return 'Avon', True
         return 'Avon (marca a confirmar)', False
     if group == 'Natura &Co':
-        if has_word(n, 'AVON') or n.startswith('MARK.') or n.startswith('MARK '):
+        if has_word(n, 'AVON') or n.startswith('MARK.') or n.startswith('MARK ') or starts(n, AVON_LINES):
             return 'Avon', True
         if n.startswith('AESOP'):
             return 'Aesop', True
@@ -202,6 +209,7 @@ def strip_brand(brand, n):
 def main(src, dst):
     today = datetime.datetime.now()
     groups = collections.defaultdict(list)
+    excluded = collections.Counter()
     total_rows = 0
     with open(src, encoding='latin1', newline='') as f:
         for row in csv.DictReader(f, delimiter=';'):
@@ -214,6 +222,9 @@ def main(src, dst):
                 continue
             n = norm(name)
             brand, explicit = classify_brand(COMPANIES[cnpj], n)
+            if brand not in KEEP_BRANDS:
+                excluded[brand] += 1
+                continue
             try:
                 venc = datetime.datetime.strptime(row['DT_VENCIMENTO'][:10], '%d/%m/%Y')
             except ValueError:
@@ -293,17 +304,20 @@ def main(src, dst):
 
     products.sort(key=lambda p: (p['marca'], p['nome']))
     meta = dict(
-        versao='2026.12.09-anvisa',
+        versao='2026.12.09-anvisa-4marcas',
         gerado_em=datetime.date.today().isoformat(),
         fonte='ANVISA — Dados Abertos: TA_CONSULTA_COSMETICOS.CSV',
         licenca_dados='Dados abertos do Governo Federal (Lei 12.527/2011, Decreto 8.777/2016)',
         linhas_lidas=total_rows,
+        marcas=sorted(KEEP_BRANDS),
+        linhas_excluidas=sum(excluded.values()),
         total=len(products),
     )
     with open(dst, 'w', encoding='utf-8') as f:
         json.dump(dict(meta=meta, produtos=products), f, ensure_ascii=False, separators=(',', ':'))
     for k in sorted(stats):
         print(stats[k], k)
+    print('excluídas (linhas):', excluded.most_common())
     print('total', len(products), 'linhas', total_rows)
     print(collections.Counter(p['categoria'] for p in products).most_common())
 

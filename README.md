@@ -16,7 +16,7 @@ sem APIs pagas.
 
 | Área | O que faz |
 |---|---|
-| Catálogo | 21.231 produtos pré-cadastrados: 21.116 da base oficial de cosméticos regularizados da ANVISA (Grupo Boticário, Natura, Avon e marcas dos mesmos grupos; sem EAN/imagem) + 115 do Open Beauty Facts com EAN e foto (ver [cobertura](docs/CATALOGO.md)), pesquisa instantânea por nome, marca, linha, categoria, subcategoria, EAN, referência e identificador; filtros por marca, categoria, situação, "fora do estoque" e "mostrar descontinuados" (ocultos por padrão). |
+| Catálogo | 17.331 produtos pré-cadastrados das marcas O Boticário, Eudora, Natura e Avon: 17.216 da base oficial de cosméticos regularizados da ANVISA (sem EAN/imagem) + 115 do Open Beauty Facts com EAN e foto (ver [cobertura](docs/CATALOGO.md)), pesquisa instantânea por nome, marca, linha, categoria, subcategoria, EAN, referência e identificador; filtros por marca, categoria, situação, "fora do estoque" e "mostrar descontinuados" (ocultos por padrão). |
 | Estoque | Independente do catálogo (todo produto começa sem estoque). Entrada com quantidade, custo, venda, promoção, mínimo, aquisição, validade, lote, fornecedor, localização e observações. Cálculo automático de lucro unitário, margem, markup, capital investido, valor potencial e lucro potencial. |
 | Filtros do estoque | Disponíveis, sem estoque, estoque baixo, vencendo (30 dias), vencidos, em promoção, mais vendidos, maior margem. |
 | Vendas e baixas | Venda e baixa consomem lotes por vencimento (FEFO); cada movimentação guarda custo do lote e preço praticado. |

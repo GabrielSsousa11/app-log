@@ -246,10 +246,8 @@ class SourcesScreen extends StatelessWidget {
           SectionCard(
             title: 'Catálogo embarcado',
             child: Text(
-              '1) ANVISA — Dados Abertos (dados.anvisa.gov.br): todos os cosméticos regularizados pelas empresas '
-              'do Grupo Boticário, Natura e Avon — 21.116 produtos das marcas O Boticário, Eudora, Natura, Avon, '
-              'quem disse, berenice?, Vult, O.U.i, Truss, Aesop, The Body Shop, Korres e outras distribuídas. '
-              'Dados abertos do Governo Federal.\n\n'
+              '1) ANVISA — Dados Abertos (dados.anvisa.gov.br): cosméticos regularizados das marcas '
+              'O Boticário, Eudora, Natura e Avon — 17.216 produtos. Dados abertos do Governo Federal.\n\n'
               '2) Open Beauty Facts (world.openbeautyfacts.org): 115 produtos com código de barras e foto.\n'
               '• Dados: Open Database License (ODbL) 1.0.\n'
               '• Imagens: CC BY-SA 3.0, crédito: colaboradores do Open Beauty Facts.\n\n'
@@ -266,8 +264,8 @@ class SourcesScreen extends StatelessWidget {
               'desconhecido, localize o produto e associe o código (sempre com a sua confirmação).\n'
               '• "Ativo" significa regularização vigente na ANVISA, não garantia de que a marca ainda vende o item. '
               'Itens com regularização vencida/cancelada ficam como descontinuados e ocultos por padrão.\n'
-              '• Marca e categoria são deduzidas do nome oficial. Quando não há segurança, o item fica em '
-              '"marca a confirmar" ou "Não classificado" — edite para corrigir.\n'
+              '• Marca e categoria são deduzidas do nome oficial. Itens sem a marca identificável no nome ficaram de fora; '
+              'categorias incertas aparecem como "Não classificado" — edite para corrigir.\n'
               '• Não é possível comprovar 100% de cobertura: itens que não são cosméticos para a ANVISA ou '
               'regularizados por outras empresas podem faltar. Complete importando planilhas CSV/JSON.\n'
               '• Os sites oficiais das marcas não oferecem API gratuita e recusam acesso automatizado.\n'

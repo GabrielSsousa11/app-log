@@ -5,10 +5,10 @@ abertura (e novamente só quando a versão do arquivo mudar):
 
 | Arquivo | Fonte | Produtos | EAN | Imagens |
 |---|---|---:|---|---|
-| `assets/catalog/anvisa_catalog.json.gz` | ANVISA — Dados Abertos (cosméticos regularizados) | 21.116 | não | não |
+| `assets/catalog/anvisa_catalog.json.gz` | ANVISA — Dados Abertos (cosméticos regularizados) | 17.216 | não | não |
 | `assets/catalog/seed_catalog.json` | Open Beauty Facts | 115 | sim (114) | 89 |
 
-# 1. Catálogo ANVISA (versão `2026.12.09-anvisa`)
+# 1. Catálogo ANVISA (versão `2026.12.09-anvisa-4marcas`)
 
 Gerado em 09/12/2026 a partir de
 [`TA_CONSULTA_COSMETICOS.CSV`](https://dados.anvisa.gov.br/dados/CONSULTAS/PRODUTOS/TA_CONSULTA_COSMETICOS.CSV)
@@ -20,15 +20,21 @@ ANVISA (registro ou notificação). Por isso essa é a fonte pública mais
 próxima de "todos os produtos vendidos no Brasil". Foram lidos **todos** os
 produtos das empresas fabricantes/titulares das marcas:
 
-| CNPJ | Empresa | Marcas identificadas |
-|---|---|---|
-| 77.388.007/0001-57 | Botica Comercial Farmacêutica (Grupo Boticário) | O Boticário, Eudora, quem disse, berenice?, Vult, O.U.i, Truss e marcas distribuídas (Revlon, Nuxe, Australian Gold, Lee Stafford, Bio-Oil, Sinful Colors, Pampers) |
-| 00.190.373/0001-72 | Indústria e Comércio de Cosméticos Natura | Natura, Avon, Aesop, The Body Shop |
-| 00.680.516/0001-24 | Avon Industrial | Avon, Korres |
-| 56.991.441/0001-57 | Avon Cosméticos | Avon |
+| CNPJ | Empresa |
+|---|---|
+| 77.388.007/0001-57 | Botica Comercial Farmacêutica (Grupo Boticário) |
+| 00.190.373/0001-72 | Indústria e Comércio de Cosméticos Natura |
+| 00.680.516/0001-24 | Avon Industrial |
+| 56.991.441/0001-57 | Avon Cosméticos |
 
-24.513 linhas → **21.116 produtos** após unificar nomes repetidos (o mesmo
-produto aparece em vários processos; prevalece o registro vigente).
+**Somente as marcas O Boticário, Eudora, Natura e Avon** entram no catálogo.
+Das 24.513 linhas dessas empresas, 4.370 foram excluídas por serem de outras
+marcas dos mesmos grupos (quem disse, berenice?, Vult, Truss, O.U.i, Aesop,
+The Body Shop, Korres, Revlon, Nuxe etc.) ou por não indicarem a marca no nome
+oficial (2.526 linhas sem marca identificável — ex.: "SOPHIE", "NEO", "FESTIZ" —
+foram excluídos em vez de receberem uma marca chutada). As demais resultaram em
+**17.216 produtos** após unificar nomes repetidos (o mesmo produto aparece em
+vários processos; prevalece o registro vigente).
 
 ## Quantidade por marca
 
@@ -38,36 +44,22 @@ produto aparece em vários processos; prevalece o registro vigente).
 | Marca | Ativo | Descontinuado | Total |
 |---|---:|---:|---:|
 | Natura | 4.328 | 2.427 | 6.755 |
-| Avon | 2.525 | 2.246 | 4.771 |
-| O Boticário | 2.428 | 1.659 | 4.087 |
-| Grupo Boticário (marca a confirmar) | 992 | 1.289 | 2.281 |
+| Avon | 2.528 | 2.254 | 4.782 |
+| O Boticário | 2.494 | 1.790 | 4.284 |
 | Eudora | 1.238 | 157 | 1.395 |
-| quem disse, berenice? | 515 | 65 | 580 |
-| Vult | 285 | 0 | 285 |
-| Korres | 40 | 160 | 200 |
-| Truss | 168 | 2 | 170 |
-| Aesop | 94 | 18 | 112 |
-| O.U.i | 82 | 0 | 82 |
-| Natura &Co (marca a confirmar) | 45 | 34 | 79 |
-| The Body Shop | 73 | 0 | 73 |
-| Avon (marca a confirmar) | 9 | 47 | 56 |
-| Revlon | 49 | 0 | 49 |
-| Lee Stafford | 34 | 9 | 43 |
-| Nuxe | 43 | 0 | 43 |
-| Australian Gold | 41 | 0 | 41 |
-| Pampers | 9 | 0 | 9 |
-| Sinful Colors | 3 | 0 | 3 |
-| Bio-Oil | 2 | 0 | 2 |
-| **Total** | **13.003** | **8.113** | **21.116** |
+| **Total** | **10.588** | **6.628** | **17.216** |
 
 Por categoria (atribuída por palavras-chave do nome oficial):
-Maquiagens 4.177 · Hidratantes 3.396 · Produtos capilares 2.518 ·
-Sabonetes 2.461 · Perfumaria (gênero não informado) 1.912 ·
-Não classificado 1.682 · Cuidados faciais 1.557 · Desodorantes 1.310 ·
-Outros cuidados 650 · Body splash 535 · Cremes corporais 318 ·
-Kits e presentes 163 · Perfumaria masculina 156 · Perfumaria feminina 141 ·
-Perfumaria infantil 134 · Edições especiais e limitadas 5 · Refil 1.
-16.153 produtos têm linha identificada (ex.: Ekos, Tododia, Kaiak, Nativa SPA, Egeo).
+Maquiagens 3.304 · Hidratantes 2.873 · Sabonetes 2.035 · Produtos capilares 2.014 ·
+Perfumaria (gênero não informado) 1.415 · Não classificado 1.389 ·
+Cuidados faciais 1.247 · Desodorantes 1.211 · Outros cuidados 487 ·
+Body splash 477 · Cremes corporais 262 · Kits e presentes 132 ·
+Perfumaria masculina 130 · Perfumaria feminina 119 · Perfumaria infantil 117 ·
+Edições especiais e limitadas 4.
+
+Ao instalar uma nova versão do app, produtos de versões anteriores do catálogo
+que saíram do arquivo são removidos — exceto os que estão no estoque, receberam
+código de barras/foto ou foram editados pelo proprietário.
 
 ## Limitações (leia antes de confiar)
 
@@ -80,10 +72,8 @@ Perfumaria infantil 134 · Edições especiais e limitadas 5 · Refil 1.
   encontráveis por pesquisa com o filtro ligado e pelo leitor de código.
 - **Nomes oficiais**: aparecem em maiúsculas, como registrados; um mesmo
   produto em versões (refil, tamanhos) pode ter um único registro.
-- **Marca inferida pelo nome**: quando o nome não permite identificar a marca
-  com segurança, o item fica em "<Grupo> (marca a confirmar)" em vez de
-  receber uma marca chutada. Edite o produto para corrigir — a edição o
-  protege contra atualizações futuras.
+- **Marca inferida pelo nome**: produtos cujo nome oficial não identifica a
+  marca ficaram de fora; alguns itens das quatro marcas podem estar entre eles.
 - **Categoria inferida por palavras-chave**: perfumes sem "colônia/parfum" no
   nome e itens ambíguos ficam em "Não classificado" ou em "Perfumaria (gênero
   não informado)".
