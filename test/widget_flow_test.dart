@@ -8,6 +8,7 @@ import 'package:essence_pro/services/app_paths.dart';
 import 'package:essence_pro/services/inventory_service.dart';
 import 'package:essence_pro/services/catalog_repository.dart';
 import 'package:essence_pro/ui/home_shell.dart';
+import 'package:essence_pro/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -125,7 +126,7 @@ void main() {
       ('Estoque mínimo', '2'),
       ('Preço de custo', '80,00'),
       ('Preço de venda', '159,90'),
-      ('Validade', '12/2028'),
+      ('Validade', '31122028'),
       ('Lote', 'L123'),
     ]) {
       await tester.ensureVisible(field(label));
@@ -148,5 +149,37 @@ void main() {
     final batches = await tester.runAsync(() => InventoryService(db).batches(items.single.item.id));
     expect(batches!.single.lot, 'L123');
     expect(batches.single.expiresAt, DateTime(2028, 12, 31));
+  });
+
+  testWidgets('data: barras automáticas ao digitar só os números', (tester) async {
+    final c = TextEditingController();
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Scaffold(body: DateField(controller: c, label: 'Validade')),
+    ));
+    final field = find.byType(TextField);
+    // Digitação número a número.
+    var typed = '';
+    for (final d in '25122027'.split('')) {
+      typed += d;
+      await tester.enterText(field, c.text + d);
+      await tester.pump();
+    }
+    expect(c.text, '25/12/2027');
+    expect(DateField.valueOf(c), DateTime(2027, 12, 25));
+    // Colar tudo de uma vez também funciona; dígitos extras são ignorados.
+    await tester.enterText(field, '010320309999');
+    expect(c.text, '01/03/2030');
+    // Apagar a barra apaga o número anterior.
+    await tester.enterText(field, '');
+    await tester.enterText(field, '1');
+    await tester.enterText(field, '12');
+    expect(c.text, '12/');
+    await tester.enterText(field, '12');
+    expect(c.text, '1');
+    expect(DateMaskFormatter.mask('3112'), '31/12');
+    expect(DateField.valueOf(TextEditingController(text: '31/02/2027')), isNull);
+    expect(DateField.valueOf(TextEditingController(text: '12/12/202')), isNull);
+    expect(typed, '25122027');
   });
 }

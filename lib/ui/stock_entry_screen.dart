@@ -29,11 +29,19 @@ class _StockEntryScreenState extends State<StockEntryScreen> {
   final _supplier = TextEditingController();
   final _location = TextEditingController();
   final _notes = TextEditingController();
-  DateTime _acquired = DateTime.now();
-  DateTime? _expires;
+  final _acquired = TextEditingController(text: Dates.format(DateTime.now()));
+  final _expires = TextEditingController();
   ProductView? _view;
   List<Supplier> _suppliers = [];
   bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final c in [_qty, _cost, _sale, _promo, _min, _lot, _supplier, _location, _notes, _acquired, _expires]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -67,18 +75,6 @@ class _StockEntryScreenState extends State<StockEntryScreen> {
         quantity: int.tryParse(_qty.text) ?? 0,
       );
 
-  Future<void> _pickDate(bool expiry) async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: expiry ? (_expires ?? now.add(const Duration(days: 365))) : _acquired,
-      firstDate: DateTime(2015),
-      lastDate: DateTime(now.year + 15),
-      locale: const Locale('pt', 'BR'),
-    );
-    if (d != null) setState(() => expiry ? _expires = d : _acquired = d);
-  }
-
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
     final input = StockEntryInput(
@@ -88,8 +84,8 @@ class _StockEntryScreenState extends State<StockEntryScreen> {
       saleCents: Money.parse(_sale.text)!,
       promoCents: Money.parse(_promo.text),
       minQuantity: int.tryParse(_min.text),
-      acquiredAt: _acquired,
-      expiresAt: _expires,
+      acquiredAt: DateField.valueOf(_acquired) ?? DateTime.now(),
+      expiresAt: DateField.valueOf(_expires),
       lot: _lot.text.trim(),
       supplierName: _supplier.text.trim(),
       location: _location.text.trim(),
@@ -179,23 +175,9 @@ class _StockEntryScreenState extends State<StockEntryScreen> {
                   ),
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickDate(false),
-                        icon: const Icon(Icons.event),
-                        label: Text('Aquisição\n${Dates.format(_acquired)}', textAlign: TextAlign.center),
-                      ),
-                    ),
+                    Expanded(child: DateField(controller: _acquired, label: 'Aquisição', required: true)),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickDate(true),
-                        onLongPress: () => setState(() => _expires = null),
-                        icon: const Icon(Icons.event_available),
-                        label: Text('Validade\n${_expires == null ? 'não informada' : Dates.format(_expires)}',
-                            textAlign: TextAlign.center),
-                      ),
-                    ),
+                    Expanded(child: DateField(controller: _expires, label: 'Validade')),
                   ]),
                   const SizedBox(height: 10),
                   TextFormField(controller: _lot, decoration: const InputDecoration(labelText: 'Lote')),

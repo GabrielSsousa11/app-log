@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
+import '../core/dates.dart';
 import '../core/money.dart';
 import '../data/database.dart';
 
@@ -324,6 +325,105 @@ class _SuggestFieldState extends State<SuggestField> {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Máscara de data: o usuário digita só os números (ddmmaaaa) e as barras
+/// são inseridas automaticamente ("12122028" → "12/12/2028").
+class DateMaskFormatter extends TextInputFormatter {
+  const DateMaskFormatter();
+
+  static String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
+
+  /// Formata até 8 dígitos como dd/mm/aaaa.
+  static String mask(String digits, {bool trailingSlash = false}) {
+    final d = digits.length > 8 ? digits.substring(0, 8) : digits;
+    final b = StringBuffer();
+    for (var i = 0; i < d.length; i++) {
+      if (i == 2 || i == 4) b.write('/');
+      b.write(d[i]);
+    }
+    // Ao completar o dia ou o mês, a barra já aparece.
+    if (trailingSlash && (d.length == 2 || d.length == 4)) b.write('/');
+    return b.toString();
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = _digits(newValue.text);
+    final oldDigits = _digits(oldValue.text);
+    final deleting = newValue.text.length < oldValue.text.length;
+    // Apagar uma barra apaga também o número anterior a ela.
+    if (deleting && digits.length == oldDigits.length && digits.isNotEmpty) {
+      digits = digits.substring(0, digits.length - 1);
+    }
+    final text = mask(digits, trailingSlash: !deleting);
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+/// Campo de data digitável (dd/mm/aaaa com barras automáticas) e com
+/// calendário opcional no ícone.
+class DateField extends StatelessWidget {
+  const DateField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.required = false,
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool required;
+  final ValueChanged<String>? onChanged;
+
+  static final _complete = RegExp(r'^\d{2}/\d{2}/(\d{2}|\d{4})$');
+
+  /// Data digitada, ou null se vazia/inválida.
+  static DateTime? valueOf(TextEditingController c) =>
+      _complete.hasMatch(c.text.trim()) ? Dates.parse(c.text) : null;
+
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final current = valueOf(controller);
+    final d = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 20),
+      locale: const Locale('pt', 'BR'),
+    );
+    if (d != null) {
+      controller.text = Dates.format(d);
+      onChanged?.call(controller.text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: const [DateMaskFormatter()],
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: 'dd/mm/aaaa',
+        suffixIcon: IconButton(
+          icon: const Icon(Icons.calendar_month_outlined),
+          tooltip: 'Abrir calendário',
+          onPressed: () => _pick(context),
+        ),
+      ),
+      validator: (v) {
+        final t = (v ?? '').trim();
+        if (t.isEmpty) return required ? 'Obrigatório' : null;
+        if (!_complete.hasMatch(t) || Dates.parse(t) == null) return 'Data inválida';
+        return null;
+      },
     );
   }
 }

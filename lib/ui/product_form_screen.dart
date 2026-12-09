@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
-import '../core/dates.dart';
 import '../core/gtin.dart';
 import '../core/money.dart';
 import '../data/database.dart';
@@ -85,7 +84,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         saleCents: Money.parse(_sale.text) ?? 0,
         promoCents: _promo.text.trim().isEmpty ? null : Money.parse(_promo.text),
         minQuantity: int.tryParse(_min.text.trim()),
-        expiresAt: Dates.parse(_expires.text),
+        expiresAt: DateField.valueOf(_expires),
         lot: _lot.text.trim(),
       );
 
@@ -93,8 +92,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (!_key.currentState!.validate()) return;
     if (!_editing && _hasStock) {
       final errors = _stockInput(0).validate();
-      if (_expires.text.trim().isNotEmpty && Dates.parse(_expires.text) == null) {
-        errors.add('Validade inválida (use dd/mm/aaaa ou mm/aaaa).');
+      if (_expires.text.trim().isNotEmpty && DateField.valueOf(_expires) == null) {
+        errors.add('Validade inválida (use dd/mm/aaaa).');
       }
       if (errors.isNotEmpty) {
         showSnack(context, errors.join('\n'), error: true);
@@ -267,11 +266,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(
-                    child: TextFormField(
-                      controller: _expires,
-                      keyboardType: TextInputType.datetime,
-                      decoration: const InputDecoration(labelText: 'Validade', hintText: 'dd/mm/aaaa'),
-                    ),
+                    child: DateField(controller: _expires, label: 'Validade'),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: TextFormField(controller: _lot, decoration: const InputDecoration(labelText: 'Lote'))),
