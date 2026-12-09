@@ -13,7 +13,7 @@ class EssenceColors {
 }
 
 /// Versão exibida no aplicativo (manter igual a `version` do pubspec.yaml).
-const appVersion = '1.0.3';
+const appVersion = '1.0.4';
 
 /// Botão secundário legível: fundo dourado claro e texto escuro, com cores
 /// fixas (não dependem do tema).

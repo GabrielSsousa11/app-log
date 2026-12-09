@@ -86,9 +86,14 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: EssenceColors.ink,
+        backgroundColor: const Color(0xFF3A1C40),
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Image.asset('assets/brand/logo.png', width: 120, height: 120, cacheWidth: 360),
+            ),
+            const SizedBox(height: 24),
             const Text('ESSENCE',
                 style: TextStyle(color: EssenceColors.gold, fontSize: 34, letterSpacing: 10, fontWeight: FontWeight.w300)),
             const Text('PRO', style: TextStyle(color: Colors.white70, letterSpacing: 8)),

@@ -45,8 +45,15 @@ class DashboardScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('ESSENCE PRO',
-                        style: TextStyle(color: EssenceColors.gold, letterSpacing: 4, fontWeight: FontWeight.w600)),
+                    Row(children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.asset('assets/brand/logo.png', width: 34, height: 34, cacheWidth: 120),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text('ESSENCE PRO',
+                          style: TextStyle(color: EssenceColors.gold, letterSpacing: 4, fontWeight: FontWeight.w600)),
+                    ]),
                     const SizedBox(height: 14),
                     const Text('Lucro potencial do estoque', style: TextStyle(color: Colors.white70)),
                     Text(Money.format(t.potentialProfitCents),
