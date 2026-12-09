@@ -307,6 +307,7 @@ class CatalogImporter {
     String fileName = '',
     String version = '',
   }) async {
+    final idx = await _Index.load(db);
     final items = <ImportItem>[];
     final seenKeys = <String, int>{};
     final seenCodes = <String, int>{};
@@ -329,11 +330,11 @@ class CatalogImporter {
         seenKeys[k] = r.rowNumber;
       }
 
-      final existing = await _match(r);
+      final existing = idx.match(r);
       if (existing == null) {
         final item = ImportItem(r, ImportAction.novo);
         for (final c in r.barcodes) {
-          final owner = await _barcodeOwner(c);
+          final owner = idx.barcodeOwner[c];
           if (owner != null) {
             item.barcodeConflicts.add(c);
           } else if (seenCodes.containsKey(c)) {
@@ -358,9 +359,9 @@ class CatalogImporter {
       }
       final item = ImportItem(r, ImportAction.atualizar,
           existingId: existing.id, existingName: existing.name);
-      await _diff(existing, r, item);
+      _diff(idx, existing, r, item);
       for (final c in r.barcodes) {
-        final owner = await _barcodeOwner(c);
+        final owner = idx.barcodeOwner[c];
         if (owner == null) {
           item.newBarcodesForExisting.add(c);
         } else if (owner != existing.id) {
@@ -399,56 +400,10 @@ class CatalogImporter {
     );
   }
 
-  Future<int?> _barcodeOwner(String code) async {
-    final b = await (db.select(db.productBarcodes)..where((x) => x.code.equals(code)))
-        .getSingleOrNull();
-    return b?.productId;
-  }
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
-  Future<CatalogProduct?> _match(CatalogRecord r) async {
-    if (r.externalId.isNotEmpty) {
-      final p = await (db.select(db.catalogProducts)..where((x) => x.uid.equals(r.externalId)))
-          .getSingleOrNull();
-      if (p != null) return p;
-    }
-    for (final c in r.barcodes) {
-      final owner = await _barcodeOwner(c);
-      if (owner != null) {
-        return (db.select(db.catalogProducts)..where((x) => x.id.equals(owner))).getSingle();
-      }
-    }
-    final brand = await (db.select(db.brands)..where((b) => b.slug.equals(slugify(r.brand))))
-        .getSingleOrNull();
-    if (brand == null) return null;
-    if (r.reference.isNotEmpty) {
-      final p = await (db.select(db.catalogProducts)
-            ..where((x) => x.brandId.equals(brand.id) & x.referenceCode.equals(r.reference))
-            ..limit(1))
-          .getSingleOrNull();
-      if (p != null) return p;
-    }
-    final candidates = await (db.select(db.catalogProducts)
-          ..where((x) => x.brandId.equals(brand.id)))
-        .get();
-    for (final p in candidates) {
-      if (normalizeText(p.name) == normalizeText(r.name) &&
-          normalizeText(p.volume) == normalizeText(r.volume) &&
-          normalizeText(p.variant) == normalizeText(r.variant)) {
-        return p;
-      }
-    }
-    return null;
-  }
-
-  Future<String> _lineName(int? id) async => id == null
-      ? ''
-      : (await (db.select(db.productLines)..where((l) => l.id.equals(id))).getSingle()).name;
-
-  Future<String> _categoryName(int? id) async => id == null
-      ? ''
-      : (await (db.select(db.categories)..where((l) => l.id.equals(id))).getSingle()).name;
-
-  Future<void> _diff(CatalogProduct p, CatalogRecord r, ImportItem item) async {
+  void _diff(_Index idx, CatalogProduct p, CatalogRecord r, ImportItem item) {
     void cmp(String field, String before, String after) {
       // Valores vazios no arquivo nunca apagam informações existentes.
       if (after.trim().isEmpty) return;
@@ -456,9 +411,9 @@ class CatalogImporter {
     }
 
     cmp('Nome', p.name, r.name);
-    cmp('Linha', await _lineName(p.lineId), r.line);
-    cmp('Categoria', await _categoryName(p.categoryId), r.category);
-    cmp('Subcategoria', await _categoryName(p.subcategoryId), r.subcategory);
+    cmp('Linha', idx.lineNames[p.lineId] ?? '', r.line);
+    cmp('Categoria', idx.categoryNames[p.categoryId] ?? '', r.category);
+    cmp('Subcategoria', idx.categoryNames[p.subcategoryId] ?? '', r.subcategory);
     cmp('Volume/peso', p.volume, r.volume);
     cmp('Descrição', p.description, r.description);
     cmp('Referência', p.referenceCode, r.reference);
@@ -469,8 +424,7 @@ class CatalogImporter {
       item.changes.add(FieldChange('Situação', p.status.name, r.status!.name));
     }
     if (r.updatedAt != null &&
-        (p.sourceUpdatedAt == null ||
-            Dates.format(p.sourceUpdatedAt) != Dates.format(r.updatedAt))) {
+        (p.sourceUpdatedAt == null || !_sameDay(p.sourceUpdatedAt!, r.updatedAt!))) {
       item.changes.add(FieldChange(
           'Atualizado na fonte', Dates.format(p.sourceUpdatedAt), Dates.format(r.updatedAt)));
     }
@@ -488,11 +442,12 @@ class CatalogImporter {
     return db.transaction(() async {
       var added = 0, updated = 0, discontinued = 0, imagesQueued = 0;
       final touched = <int>[];
+      final cache = _EntityCache(repo);
       for (final item in plan.items) {
         final r = item.record;
         switch (item.action) {
           case ImportAction.novo:
-            final id = await _insert(r, plan.sourceLabel);
+            final id = await _insert(cache, r, plan.sourceLabel, item.barcodeConflicts);
             for (final c in r.barcodes.where((c) => !item.barcodeConflicts.contains(c))) {
               await db.into(db.productBarcodes).insert(
                     ProductBarcodesCompanion.insert(
@@ -504,12 +459,11 @@ class CatalogImporter {
                   );
             }
             if (await _applyImage(id, r)) imagesQueued++;
-            touched.add(id);
             added++;
             if (r.status == CommercialStatus.descontinuado) discontinued++;
           case ImportAction.atualizar:
             final id = item.existingId!;
-            await _update(id, r);
+            await _update(cache, id, r);
             if (approvedBarcodeRows.contains(r.rowNumber)) {
               for (final c in item.newBarcodesForExisting) {
                 await db.into(db.productBarcodes).insert(
@@ -572,13 +526,12 @@ class CatalogImporter {
     });
   }
 
-  Future<int> _insert(CatalogRecord r, String sourceLabel) async {
-    final brand = await repo.ensureBrand(r.brand);
-    final line = await repo.ensureLine(brand.id, r.line);
-    final category = await repo.ensureCategory(r.category);
-    final sub = category == null
-        ? null
-        : await repo.ensureCategory(r.subcategory, parentId: category.id);
+  Future<int> _insert(
+      _EntityCache cache, CatalogRecord r, String sourceLabel, List<String> conflicts) async {
+    final brand = await cache.brand(r.brand);
+    final line = await cache.line(brand.id, r.line);
+    final category = await cache.category(r.category);
+    final sub = category == null ? null : await cache.category(r.subcategory, parent: category.id);
     final uid = r.externalId.isNotEmpty
         ? r.externalId
         : (r.barcodes.isNotEmpty ? 'ean:${r.barcodes.first}' : 'imp:${r.naturalKey}');
@@ -598,19 +551,32 @@ class CatalogImporter {
           sourceUpdatedAt: Value(r.updatedAt),
           status: Value(r.status ?? CommercialStatus.desconhecido),
           origin: const Value(ProductOrigin.catalogo),
+          // Texto de busca calculado já na inserção (evita releitura por produto).
+          searchText: Value(normalizeText([
+            r.name,
+            brand.name,
+            line?.name ?? '',
+            category?.name ?? '',
+            sub?.name ?? '',
+            r.volume,
+            r.variant,
+            r.reference,
+            uid,
+            ...r.barcodes.where((c) => !conflicts.contains(c)),
+          ].join(' '))),
         ));
   }
 
-  Future<void> _update(int id, CatalogRecord r) async {
+  Future<void> _update(_EntityCache cache, int id, CatalogRecord r) async {
     final current =
         await (db.select(db.catalogProducts)..where((p) => p.id.equals(id))).getSingle();
-    final brand = await repo.ensureBrand(r.brand);
-    final line = r.line.isEmpty ? null : await repo.ensureLine(brand.id, r.line);
-    final category = r.category.isEmpty ? null : await repo.ensureCategory(r.category);
+    final brand = await cache.brand(r.brand);
+    final line = r.line.isEmpty ? null : await cache.line(brand.id, r.line);
+    final category = r.category.isEmpty ? null : await cache.category(r.category);
     final catId = category?.id ?? current.categoryId;
     final sub = (r.subcategory.isEmpty || catId == null)
         ? null
-        : await repo.ensureCategory(r.subcategory, parentId: catId);
+        : await cache.category(r.subcategory, parent: catId);
     String keep(String incoming, String existing) =>
         incoming.trim().isEmpty ? existing : incoming.trim();
     await (db.update(db.catalogProducts)..where((p) => p.id.equals(id))).write(
@@ -658,5 +624,91 @@ class CatalogImporter {
       attribution: r.imageAuthor,
     );
     return localPath == null;
+  }
+}
+
+/// Índices em memória do catálogo atual, carregados uma única vez por
+/// planejamento: evita consultas por registro em importações grandes
+/// (dezenas de milhares de produtos).
+class _Index {
+  final byUid = <String, CatalogProduct>{};
+  final byId = <int, CatalogProduct>{};
+  final barcodeOwner = <String, int>{};
+  final brandIdBySlug = <String, int>{};
+  final byReference = <String, CatalogProduct>{};
+  final byNatural = <String, CatalogProduct>{};
+  final lineNames = <int?, String>{};
+  final categoryNames = <int?, String>{};
+
+  static String _nat(int brandId, String name, String volume, String variant) =>
+      '$brandId|${normalizeText(name)}|${normalizeText(volume)}|${normalizeText(variant)}';
+
+  static Future<_Index> load(AppDatabase db) async {
+    final i = _Index();
+    for (final b in await db.select(db.brands).get()) {
+      i.brandIdBySlug[b.slug] = b.id;
+    }
+    for (final l in await db.select(db.productLines).get()) {
+      i.lineNames[l.id] = l.name;
+    }
+    for (final c in await db.select(db.categories).get()) {
+      i.categoryNames[c.id] = c.name;
+    }
+    for (final p in await db.select(db.catalogProducts).get()) {
+      i.byUid[p.uid] = p;
+      i.byId[p.id] = p;
+      if (p.referenceCode.isNotEmpty) {
+        i.byReference.putIfAbsent('${p.brandId}|${p.referenceCode}', () => p);
+      }
+      i.byNatural.putIfAbsent(_nat(p.brandId, p.name, p.volume, p.variant), () => p);
+    }
+    for (final b in await db.select(db.productBarcodes).get()) {
+      i.barcodeOwner[b.code] = b.productId;
+    }
+    return i;
+  }
+
+  /// Ordem de correspondência: id externo → código de barras →
+  /// marca + referência → marca + nome + volume + variante.
+  CatalogProduct? match(CatalogRecord r) {
+    if (r.externalId.isNotEmpty) {
+      final p = byUid[r.externalId];
+      if (p != null) return p;
+    }
+    for (final c in r.barcodes) {
+      final owner = barcodeOwner[c];
+      if (owner != null && byId[owner] != null) return byId[owner];
+    }
+    final brandId = brandIdBySlug[slugify(r.brand)];
+    if (brandId == null) return null;
+    if (r.reference.isNotEmpty) {
+      final p = byReference['$brandId|${r.reference}'];
+      if (p != null) return p;
+    }
+    return byNatural[_nat(brandId, r.name, r.volume, r.variant)];
+  }
+}
+
+/// Cache de marcas, linhas e categorias durante a aplicação de um plano.
+class _EntityCache {
+  _EntityCache(this.repo);
+  final CatalogRepository repo;
+  final _brands = <String, Brand>{};
+  final _lines = <String, ProductLine?>{};
+  final _categories = <String, Category?>{};
+
+  Future<Brand> brand(String name) async =>
+      _brands[slugify(name)] ??= await repo.ensureBrand(name);
+
+  Future<ProductLine?> line(int brandId, String name) async {
+    final key = '$brandId|${slugify(name)}';
+    if (_lines.containsKey(key)) return _lines[key];
+    return _lines[key] = await repo.ensureLine(brandId, name);
+  }
+
+  Future<Category?> category(String name, {int? parent}) async {
+    final key = '$parent|${slugify(name)}';
+    if (_categories.containsKey(key)) return _categories[key];
+    return _categories[key] = await repo.ensureCategory(name, parentId: parent);
   }
 }

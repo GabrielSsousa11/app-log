@@ -7,6 +7,7 @@ import 'package:essence_pro/services/catalog_repository.dart';
 import 'package:essence_pro/services/inventory_service.dart';
 import 'package:essence_pro/services/seed_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers.dart';
 
@@ -19,6 +20,7 @@ loja:4;Código inválido;Avon;;;;;7891033491392;;;Catálogo da loja
 ''';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
   late AppDatabase db;
   late CatalogImporter importer;
   late CatalogRepository repo;
@@ -184,4 +186,45 @@ loja:2;Match Leave-in;O Boticário;;;;
     expect(await db.select(db.storeInventory).get(), isEmpty,
         reason: 'catálogo começa sem estoque');
   });
+
+  test('catálogo ANVISA embarcado: válido, sem preços/EAN e carrega em tempo aceitável', () async {
+    final bytes = File('assets/catalog/anvisa_catalog.json.gz').readAsBytesSync();
+    final parsed = await SeedLoader.parseBytes(bytes, gzipped: true);
+    expect(parsed.errors, isEmpty);
+    expect(parsed.records.length, greaterThan(20000));
+    expect(parsed.meta['versao'], isNotEmpty);
+    for (final r in parsed.records) {
+      expect(r.externalId, startsWith('anvisa:'));
+      expect(r.barcodes, isEmpty, reason: 'a base da ANVISA não traz EAN');
+      expect(r.source, contains('ANVISA'));
+      expect(r.hasAuthorizedImage, isFalse);
+    }
+    final loader = SeedLoader(db);
+    // Primeiro o catálogo com EAN/imagens, depois o da ANVISA (ordem do app).
+    await loader.loadIfNeeded(File('assets/catalog/seed_catalog.json').readAsStringSync());
+    final sw = Stopwatch()..start();
+    final r = await loader.loadParsed(parsed,
+        source: SeedLoader.anvisaUpdateSource, fileName: 'anvisa_catalog.json.gz');
+    sw.stop();
+    expect(r, isNotNull);
+    expect(r!.update.added, parsed.records.length - r.update.duplicates);
+    expect(sw.elapsed, lessThan(const Duration(seconds: 90)));
+    // Segunda execução: nada a fazer.
+    expect(await loader.loadParsed(parsed, source: SeedLoader.anvisaUpdateSource), isNull);
+    // Reaplicar o mesmo arquivo como atualização não duplica produtos.
+    final importer = CatalogImporter(db);
+    final plan2 = await importer.plan(parsed, sourceLabel: 'reimport');
+    expect(plan2.count(ImportAction.novo), 0);
+    final byBrand = await repo.countByBrand();
+    for (final b in ['Avon', 'Natura', 'Eudora', 'O Boticário']) {
+      expect(byBrand[b], greaterThan(1000), reason: b);
+    }
+    // Descontinuados ficam ocultos por padrão, mas continuam pesquisáveis.
+    final all = await repo.search(const CatalogQuery(text: 'kaiak', limit: 5000));
+    final visible =
+        await repo.search(const CatalogQuery(text: 'kaiak', hideDiscontinued: true, limit: 5000));
+    expect(visible.length, lessThan(all.length));
+    expect(visible.every((v) => v.product.status != CommercialStatus.descontinuado), isTrue);
+    expect(await db.select(db.storeInventory).get(), isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

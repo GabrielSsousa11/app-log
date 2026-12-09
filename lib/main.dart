@@ -41,9 +41,18 @@ class _EssenceProAppState extends State<EssenceProApp> {
     try {
       final paths = AppPaths(await getApplicationDocumentsDirectory());
       final db = await openAppDatabase(paths);
-      setState(() => _status = 'Carregando catálogo…');
-      final seed = await rootBundle.loadString('assets/catalog/seed_catalog.json');
-      await SeedLoader(db).loadIfNeeded(seed);
+      final loader = SeedLoader(db);
+      for (var i = 0; i < embeddedSeeds.length; i++) {
+        final seed = embeddedSeeds[i];
+        setState(() => _status =
+            'Carregando catálogo (${i + 1}/${embeddedSeeds.length})…\n'
+            'Na primeira abertura isso pode levar alguns segundos.');
+        final data = await rootBundle.load(seed.asset);
+        final parsed = await SeedLoader.parseBytes(
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+            gzipped: seed.gzipped);
+        await loader.loadParsed(parsed, source: seed.updateSource, fileName: seed.fileName);
+      }
       setState(() => _services = AppServices(db, paths, FlutterImageEncoder()));
     } catch (e) {
       setState(() => _error = '$e');

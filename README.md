@@ -16,7 +16,7 @@ sem APIs pagas.
 
 | Área | O que faz |
 |---|---|
-| Catálogo | 115 produtos pré-cadastrados (ver [cobertura](docs/CATALOGO.md)), pesquisa instantânea por nome, marca, linha, categoria, subcategoria, EAN, referência e identificador; filtros por marca, categoria, situação e "fora do estoque". |
+| Catálogo | 21.231 produtos pré-cadastrados: 21.116 da base oficial de cosméticos regularizados da ANVISA (Grupo Boticário, Natura, Avon e marcas dos mesmos grupos; sem EAN/imagem) + 115 do Open Beauty Facts com EAN e foto (ver [cobertura](docs/CATALOGO.md)), pesquisa instantânea por nome, marca, linha, categoria, subcategoria, EAN, referência e identificador; filtros por marca, categoria, situação, "fora do estoque" e "mostrar descontinuados" (ocultos por padrão). |
 | Estoque | Independente do catálogo (todo produto começa sem estoque). Entrada com quantidade, custo, venda, promoção, mínimo, aquisição, validade, lote, fornecedor, localização e observações. Cálculo automático de lucro unitário, margem, markup, capital investido, valor potencial e lucro potencial. |
 | Filtros do estoque | Disponíveis, sem estoque, estoque baixo, vencendo (30 dias), vencidos, em promoção, mais vendidos, maior margem. |
 | Vendas e baixas | Venda e baixa consomem lotes por vencimento (FEFO); cada movimentação guarda custo do lote e preço praticado. |
@@ -89,7 +89,15 @@ flutter test
 flutter build apk --release
 ```
 
-Regenerar o catálogo embarcado (requer Python 3 + Pillow, acesso à internet):
+Regenerar o catálogo da ANVISA (Python 3, sem dependências):
+
+```bash
+curl -O https://dados.anvisa.gov.br/dados/CONSULTAS/PRODUTOS/TA_CONSULTA_COSMETICOS.CSV
+python3 tool/catalog/build_anvisa.py TA_CONSULTA_COSMETICOS.CSV anvisa_catalog.json
+gzip -9 -c anvisa_catalog.json > assets/catalog/anvisa_catalog.json.gz
+```
+
+Regenerar o catálogo Open Beauty Facts (requer Python 3 + Pillow, acesso à internet):
 
 ```bash
 python3 tool/catalog/fetch_obf.py   # baixa registros do Open Beauty Facts
@@ -103,6 +111,9 @@ e incremente `meta.versao` — o app aplica a nova versão automaticamente na
 próxima abertura, sem tocar no estoque.
 
 ## Licenças de terceiros
+
+Catálogo ANVISA: dados abertos do Governo Federal (ANVISA — Consultas,
+cosméticos regularizados), Lei 12.527/2011 e Decreto 8.777/2016.
 
 Dados do catálogo embarcado: © colaboradores do Open Beauty Facts, sob
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Imagens: CC BY-SA 3.0,

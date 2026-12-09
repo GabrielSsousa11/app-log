@@ -246,11 +246,15 @@ class SourcesScreen extends StatelessWidget {
           SectionCard(
             title: 'Catálogo embarcado',
             child: Text(
-              'Os produtos pré-cadastrados vêm do Open Beauty Facts (world.openbeautyfacts.org), base colaborativa e aberta.\n\n'
+              '1) ANVISA — Dados Abertos (dados.anvisa.gov.br): todos os cosméticos regularizados pelas empresas '
+              'do Grupo Boticário, Natura e Avon — 21.116 produtos das marcas O Boticário, Eudora, Natura, Avon, '
+              'quem disse, berenice?, Vult, O.U.i, Truss, Aesop, The Body Shop, Korres e outras distribuídas. '
+              'Dados abertos do Governo Federal.\n\n'
+              '2) Open Beauty Facts (world.openbeautyfacts.org): 115 produtos com código de barras e foto.\n'
               '• Dados: Open Database License (ODbL) 1.0.\n'
-              '• Imagens: Creative Commons Atribuição-CompartilhaIgual 3.0 (CC BY-SA 3.0), crédito: colaboradores do Open Beauty Facts.\n\n'
+              '• Imagens: CC BY-SA 3.0, crédito: colaboradores do Open Beauty Facts.\n\n'
               'As imagens são fotos enviadas por colaboradores, não fotografias oficiais das marcas. '
-              'Nenhum preço, código ou imagem foi inventado; registros com código de barras inválido tiveram o código descartado.',
+              'Nenhum preço, código ou imagem foi inventado.',
               style: style,
             ),
           ),
@@ -258,11 +262,15 @@ class SourcesScreen extends StatelessWidget {
           SectionCard(
             title: 'Limitações',
             child: Text(
-              '• O catálogo embarcado NÃO é completo: cobre apenas os produtos das marcas O Boticário, Eudora, Natura e Avon '
-              'que existem na base aberta (veja a contagem por marca na Central de Atualização).\n'
-              '• Não há API oficial gratuita dessas marcas para importação automatizada. Para ampliar o catálogo, importe '
-              'planilhas CSV/JSON que você tenha direito de usar (por exemplo, listas fornecidas pela sua consultoria/distribuidor).\n'
-              '• Parte dos registros é de outros países (indicado na descrição) e a situação comercial é "desconhecida" até ser confirmada.\n'
+              '• A base da ANVISA não traz código de barras, volume, preço nem imagem. Ao escanear um código '
+              'desconhecido, localize o produto e associe o código (sempre com a sua confirmação).\n'
+              '• "Ativo" significa regularização vigente na ANVISA, não garantia de que a marca ainda vende o item. '
+              'Itens com regularização vencida/cancelada ficam como descontinuados e ocultos por padrão.\n'
+              '• Marca e categoria são deduzidas do nome oficial. Quando não há segurança, o item fica em '
+              '"marca a confirmar" ou "Não classificado" — edite para corrigir.\n'
+              '• Não é possível comprovar 100% de cobertura: itens que não são cosméticos para a ANVISA ou '
+              'regularizados por outras empresas podem faltar. Complete importando planilhas CSV/JSON.\n'
+              '• Os sites oficiais das marcas não oferecem API gratuita e recusam acesso automatizado.\n'
               '• Confira sempre o código de barras na embalagem antes de associá-lo.',
               style: style,
             ),

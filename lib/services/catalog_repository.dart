@@ -39,6 +39,7 @@ class CatalogQuery {
     this.categoryId,
     this.status,
     this.onlyNotInInventory = false,
+    this.hideDiscontinued = false,
     this.ids,
     this.limit = 300,
   });
@@ -51,6 +52,10 @@ class CatalogQuery {
   final int? categoryId;
   final CommercialStatus? status;
   final bool onlyNotInInventory;
+
+  /// Oculta produtos descontinuados (padrão da tela de catálogo). A busca por
+  /// código ([CatalogRepository.findByCode]) continua encontrando todos.
+  final bool hideDiscontinued;
   final int limit;
 }
 
@@ -162,6 +167,9 @@ class CatalogRepository {
       query.where(db.catalogProducts.status.equalsValue(q.status!));
     }
     if (q.onlyNotInInventory) query.where(db.storeInventory.id.isNull());
+    if (q.hideDiscontinued && q.status == null) {
+      query.where(db.catalogProducts.status.equalsValue(CommercialStatus.descontinuado).not());
+    }
     if (q.ids != null) query.where(db.catalogProducts.id.isIn(q.ids!));
     query
       ..orderBy([

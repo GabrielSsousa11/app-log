@@ -30,6 +30,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   int? _categoryId;
   CommercialStatus? _status;
   bool _notInStock = false;
+  bool _showDiscontinued = false;
   final Set<int> _selected = {};
 
   bool get _selecting => _selected.isNotEmpty;
@@ -105,6 +106,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
           categoryId: _categoryId,
           status: _status,
           notInStock: _notInStock,
+          showDiscontinued: _showDiscontinued,
+          onShowDiscontinued: (v) => setState(() => _showDiscontinued = v),
           onBrand: (v) => setState(() => _brandId = v),
           onCategory: (v) => setState(() => _categoryId = v),
           onStatus: (v) => setState(() => _status = v),
@@ -112,13 +115,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ),
         Expanded(
           child: DbBuilder<List<ProductView>>(
-            deps: [_text, _brandId, _categoryId, _status, _notInStock],
+            deps: [_text, _brandId, _categoryId, _status, _notInStock, _showDiscontinued],
             load: (s) => s.catalog.search(CatalogQuery(
                 text: _text,
                 brandId: _brandId,
                 categoryId: _categoryId,
                 status: _status,
                 onlyNotInInventory: _notInStock,
+                hideDiscontinued: !_showDiscontinued,
                 limit: 2000)),
             builder: (context, list) {
               if (list.isEmpty) {
@@ -178,6 +182,8 @@ class _Filters extends StatelessWidget {
     required this.categoryId,
     required this.status,
     required this.notInStock,
+    required this.showDiscontinued,
+    required this.onShowDiscontinued,
     required this.onBrand,
     required this.onCategory,
     required this.onStatus,
@@ -187,6 +193,8 @@ class _Filters extends StatelessWidget {
   final int? categoryId;
   final CommercialStatus? status;
   final bool notInStock;
+  final bool showDiscontinued;
+  final ValueChanged<bool> onShowDiscontinued;
   final ValueChanged<int?> onBrand;
   final ValueChanged<int?> onCategory;
   final ValueChanged<CommercialStatus?> onStatus;
@@ -204,15 +212,17 @@ class _Filters extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
-              for (final b in brands)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: FilterChip(
-                    label: Text(b.name),
-                    selected: brandId == b.id,
-                    onSelected: (v) => onBrand(v ? b.id : null),
-                  ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: _MenuChip<int?>(
+                  label: brandId == null
+                      ? 'Marca'
+                      : brands.firstWhere((b) => b.id == brandId, orElse: () => brands.first).name,
+                  active: brandId != null,
+                  items: {null: 'Todas as marcas', for (final b in brands) b.id: b.name},
+                  onSelected: onBrand,
                 ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: _MenuChip<int?>(
@@ -233,10 +243,18 @@ class _Filters extends StatelessWidget {
                   onSelected: onStatus,
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: FilterChip(
+                  label: const Text('Fora do estoque'),
+                  selected: notInStock,
+                  onSelected: onNotInStock,
+                ),
+              ),
               FilterChip(
-                label: const Text('Fora do estoque'),
-                selected: notInStock,
-                onSelected: onNotInStock,
+                label: const Text('Mostrar descontinuados'),
+                selected: showDiscontinued,
+                onSelected: onShowDiscontinued,
               ),
             ],
           ),
