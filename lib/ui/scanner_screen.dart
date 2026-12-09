@@ -168,7 +168,8 @@ class _FoundSheet extends StatelessWidget {
             label: const Text('Adicionar unidades'),
           ),
           const SizedBox(height: 8),
-          FilledButton.tonalIcon(
+          FilledButton.icon(
+            style: softButtonStyle,
             onPressed: inv != null && inv.quantity > 0
                 ? () async {
                     Navigator.pop(context);

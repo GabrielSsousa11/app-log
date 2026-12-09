@@ -306,7 +306,8 @@ class _InventoryCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: FilledButton.tonalIcon(
+              child: FilledButton.icon(
+                style: softButtonStyle,
                 onPressed: inv.quantity > 0 ? () => showSaleSheet(context, v) : null,
                 icon: const Icon(Icons.point_of_sale),
                 label: const Text('Venda', maxLines: 1, overflow: TextOverflow.ellipsis),

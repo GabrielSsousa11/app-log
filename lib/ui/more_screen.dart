@@ -43,6 +43,11 @@ class MoreScreen extends StatelessWidget {
           tile(Icons.local_shipping_outlined, 'Fornecedores', 'Cadastro de fornecedores', const SuppliersScreen()),
           tile(Icons.backup_outlined, 'Backup e restauração', 'Banco de dados e imagens em um arquivo .zip', const BackupScreen()),
           tile(Icons.info_outline, 'Sobre os dados', 'Como os produtos são cadastrados e privacidade', const SourcesScreen()),
+          const SizedBox(height: 16),
+          Center(
+            child: Text('ESSENCE PRO • versão $appVersion',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54)),
+          ),
         ],
       ),
     );

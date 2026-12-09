@@ -12,6 +12,21 @@ class EssenceColors {
   static const danger = Color(0xFFB3261E);
 }
 
+/// Versão exibida no aplicativo (manter igual a `version` do pubspec.yaml).
+const appVersion = '1.0.2';
+
+/// Botão secundário legível: fundo dourado claro e texto escuro, com cores
+/// fixas (não dependem do tema).
+final softButtonStyle = FilledButton.styleFrom(
+  backgroundColor: EssenceColors.goldSoft,
+  foregroundColor: EssenceColors.ink,
+  iconColor: EssenceColors.ink,
+  disabledBackgroundColor: const Color(0x14000000),
+  disabledForegroundColor: const Color(0x61000000),
+  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+);
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: EssenceColors.plum,
@@ -63,9 +78,11 @@ ThemeData buildTheme() {
           base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      // Sem cor fixa: o botão principal usa a cor primária (ameixa) e a
-      // variante "tonal" mantém o fundo claro com texto escuro legível.
+      // Cores explícitas: fundo ameixa e texto branco. Botões secundários
+      // usam [softButtonStyle] (fundo claro e texto escuro).
       style: FilledButton.styleFrom(
+        backgroundColor: EssenceColors.plum,
+        foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),

@@ -83,7 +83,8 @@ class DashboardScreen extends StatelessWidget {
                         : '${d.products} produtos cadastrados',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
-                    FilledButton.tonalIcon(
+                    FilledButton.icon(
+                      style: softButtonStyle,
                       onPressed: () => Navigator.push(
                           context, MaterialPageRoute(builder: (_) => const ProductFormScreen())),
                       icon: const Icon(Icons.add),
