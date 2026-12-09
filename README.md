@@ -1,7 +1,7 @@
 # ESSENCE PRO
 
-Aplicativo Android (Flutter/Dart) para lojas de cosméticos: catálogo de produtos
-pré-cadastrados das marcas **O Boticário, Eudora, Natura e Avon**, estoque físico
+Aplicativo Android (Flutter/Dart) para lojas de cosméticos: cadastro próprio de
+produtos (o app **não traz produtos pré-cadastrados**), estoque físico
 independente com lotes e validade, leitor de código de barras, vendas, histórico
 de preços, central de atualização do catálogo, cadastro em massa, importação de
 planilhas e backup — tudo processado localmente, sem anúncios, sem mensalidade e
@@ -16,13 +16,13 @@ sem APIs pagas.
 
 | Área | O que faz |
 |---|---|
-| Catálogo | 17.331 produtos pré-cadastrados das marcas O Boticário, Eudora, Natura e Avon: 17.216 da base oficial de cosméticos regularizados da ANVISA (sem EAN/imagem) + 115 do Open Beauty Facts com EAN e foto (ver [cobertura](docs/CATALOGO.md)), pesquisa instantânea por nome, marca, linha, categoria, subcategoria, EAN, referência e identificador; filtros por marca, categoria, situação, "fora do estoque" e "mostrar descontinuados" (ocultos por padrão). |
-| Estoque | Independente do catálogo (todo produto começa sem estoque). Entrada com quantidade, custo, venda, promoção, mínimo, aquisição, validade, lote, fornecedor, localização e observações. Cálculo automático de lucro unitário, margem, markup, capital investido, valor potencial e lucro potencial. |
+| Catálogo | Começa vazio. O proprietário cadastra cada produto manualmente (nome, marca, linha, categoria, subcategoria, volume, variante, referência, código de barras, descrição, situação) e, no mesmo formulário, opcionalmente o preço de custo/venda/promocional, a quantidade em estoque, o estoque mínimo, a validade e o lote. Também é possível importar a sua própria planilha CSV/JSON. Pesquisa instantânea e filtros por marca, categoria, situação, "fora do estoque" e "mostrar descontinuados". |
+| Estoque | Separado do cadastro do produto. Entrada com quantidade, custo, venda, promoção, mínimo, aquisição, validade, lote, fornecedor, localização e observações. Cálculo automático de lucro unitário, margem, markup, capital investido, valor potencial e lucro potencial. |
 | Filtros do estoque | Disponíveis, sem estoque, estoque baixo, vencendo (30 dias), vencidos, em promoção, mais vendidos, maior margem. |
 | Vendas e baixas | Venda e baixa consomem lotes por vencimento (FEFO); cada movimentação guarda custo do lote e preço praticado. |
 | Leitor | Câmera do celular (ML Kit no aparelho, via `mobile_scanner`): mostra imagem, preço e estoque; adiciona unidades; registra venda; abre preços/histórico; se o código não existir, permite cadastro manual ou associação a um produto — sempre com confirmação explícita. |
-| Imagens | Imagens autorizadas embarcadas em WebP (+ miniaturas), fotos pela câmera/galeria convertidas para WebP, carregamento sob demanda com `cacheWidth`, cache em disco persistente, download sob demanda somente de imagens com licença. |
-| Central de atualização | Importa CSV/JSON, mostra pré-visualização (novos, atualizados com diferenças campo a campo, sem alteração, duplicados, protegidos, conflitos de código, ausentes/descontinuados), importa imagens autorizadas, mostra histórico e data da última atualização. |
+| Imagens | Fotos pela câmera/galeria convertidas para WebP, carregamento sob demanda com `cacheWidth`, cache em disco persistente, download sob demanda somente de imagens com licença. |
+| Central de atualização | Importa a sua planilha de produtos (CSV/JSON), mostra pré-visualização (novos, atualizados com diferenças campo a campo, sem alteração, duplicados, protegidos, conflitos de código, ausentes/descontinuados), importa imagens autorizadas, mostra histórico e data da última atualização. |
 | Cadastro em massa | Seleção múltipla no catálogo (toque longo) → tabela editável de quantidade/custo/venda → gravação em transação única. |
 | Planilha de estoque | Importação CSV com pré-visualização, validação por linha e confirmação. |
 | Backup | `.zip` com banco (cópia consistente via `VACUUM INTO`) + imagens + manifesto; restauração validada que guarda cópia dos dados atuais. |
@@ -89,33 +89,11 @@ flutter test
 flutter build apk --release
 ```
 
-Regenerar o catálogo da ANVISA (Python 3, sem dependências):
+Versões anteriores traziam catálogos pré-cadastrados. Na primeira abertura
+desta versão, `CatalogCleanup` (`lib/services/catalog_cleanup.dart`) remove
+uma única vez esses produtos, preservando os que estão no estoque e os
+cadastrados/editados pelo proprietário.
 
-```bash
-curl -O https://dados.anvisa.gov.br/dados/CONSULTAS/PRODUTOS/TA_CONSULTA_COSMETICOS.CSV
-python3 tool/catalog/build_anvisa.py TA_CONSULTA_COSMETICOS.CSV anvisa_catalog.json
-gzip -9 -c anvisa_catalog.json > assets/catalog/anvisa_catalog.json.gz
-```
+## Marcas
 
-Regenerar o catálogo Open Beauty Facts (requer Python 3 + Pillow, acesso à internet):
-
-```bash
-python3 tool/catalog/fetch_obf.py   # baixa registros do Open Beauty Facts
-python3 tool/catalog/curate.py      # filtra as quatro marcas e valida GTIN
-python3 tool/catalog/build_seed.py  # mapeia categorias, baixa imagens, gera WebP
-```
-
-Os scripts gravam em `obf/` e `seed/` no diretório atual; copie
-`seed/seed_catalog.json`, `seed/images` e `seed/thumbs` para `assets/catalog/`
-e incremente `meta.versao` — o app aplica a nova versão automaticamente na
-próxima abertura, sem tocar no estoque.
-
-## Licenças de terceiros
-
-Catálogo ANVISA: dados abertos do Governo Federal (ANVISA — Consultas,
-cosméticos regularizados), Lei 12.527/2011 e Decreto 8.777/2016.
-
-Dados do catálogo embarcado: © colaboradores do Open Beauty Facts, sob
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Imagens: CC BY-SA 3.0,
-colaboradores do Open Beauty Facts. As marcas citadas pertencem aos seus
-titulares; este app não tem vínculo com elas.
+As marcas citadas pertencem aos seus titulares; este app não tem vínculo com elas.

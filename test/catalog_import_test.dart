@@ -5,7 +5,7 @@ import 'package:essence_pro/data/database.dart';
 import 'package:essence_pro/services/catalog_import.dart';
 import 'package:essence_pro/services/catalog_repository.dart';
 import 'package:essence_pro/services/inventory_service.dart';
-import 'package:essence_pro/services/seed_loader.dart';
+import 'package:essence_pro/services/catalog_cleanup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -161,104 +161,29 @@ loja:2;Match Leave-in;O Boticário;;;;
     expect(imgs.single.localPath, isNull);
   });
 
-  test('catálogo embarcado é válido, carrega uma única vez e não tem preços', () async {
-    final text = File('assets/catalog/seed_catalog.json').readAsStringSync();
-    final decoded = jsonDecode(text) as Map<String, dynamic>;
-    final produtos = (decoded['produtos'] as List).cast<Map<String, dynamic>>();
-    for (final p in produtos) {
-      expect(p.keys.any((k) => k.contains('preco') || k.contains('custo') || k.contains('quantidade')),
-          isFalse);
-      expect(p['fonte'], isNotEmpty);
-      expect(p['fonte_url'], startsWith('https://world.openbeautyfacts.org/product/'));
-      if ((p['imagem'] as String? ?? '').isNotEmpty) {
-        expect(File(p['imagem'] as String).existsSync(), isTrue, reason: p['imagem'] as String);
-        expect(File(p['miniatura'] as String).existsSync(), isTrue);
-        expect(p['imagem_licenca'], 'CC BY-SA 3.0');
-      }
-    }
-    final loader = SeedLoader(db);
-    final r = await loader.loadIfNeeded(text);
-    expect(r, isNotNull);
-    expect(r!.update.added, produtos.length);
-    expect(await loader.loadIfNeeded(text), isNull);
-    final byBrand = await repo.countByBrand();
-    expect(byBrand.keys, containsAll(['Avon', 'Natura', 'Eudora', 'O Boticário']));
-    expect(await db.select(db.storeInventory).get(), isEmpty,
-        reason: 'catálogo começa sem estoque');
-  });
-
-  test('catálogo ANVISA embarcado: válido, sem preços/EAN e carrega em tempo aceitável', () async {
-    final bytes = File('assets/catalog/anvisa_catalog.json.gz').readAsBytesSync();
-    final parsed = await SeedLoader.parseBytes(bytes, gzipped: true);
-    expect(parsed.errors, isEmpty);
-    expect(parsed.records.length, greaterThan(15000));
-    expect(parsed.records.map((r) => r.brand).toSet(), {'Avon', 'Natura', 'Eudora', 'O Boticário'});
-    expect(parsed.meta['versao'], isNotEmpty);
-    for (final r in parsed.records) {
-      expect(r.externalId, startsWith('anvisa:'));
-      expect(r.barcodes, isEmpty, reason: 'a base da ANVISA não traz EAN');
-      expect(r.source, contains('ANVISA'));
-      expect(r.hasAuthorizedImage, isFalse);
-    }
-    final loader = SeedLoader(db);
-    // Primeiro o catálogo com EAN/imagens, depois o da ANVISA (ordem do app).
-    await loader.loadIfNeeded(File('assets/catalog/seed_catalog.json').readAsStringSync());
-    final sw = Stopwatch()..start();
-    final r = await loader.loadParsed(parsed,
-        source: SeedLoader.anvisaUpdateSource, fileName: 'anvisa_catalog.json.gz');
-    sw.stop();
-    expect(r, isNotNull);
-    expect(r!.update.added, parsed.records.length - r.update.duplicates);
-    expect(sw.elapsed, lessThan(const Duration(seconds: 90)));
-    // Segunda execução: nada a fazer.
-    expect(await loader.loadParsed(parsed, source: SeedLoader.anvisaUpdateSource), isNull);
-    // Reaplicar o mesmo arquivo como atualização não duplica produtos.
+  test('remoção única do catálogo pré-cadastrado preserva estoque e cadastros manuais', () async {
+    final parsed = CatalogParser.parseJson('''{"produtos":[
+      {"id_externo":"obf:7891033000001","nome":"Produto OBF","marca":"Natura"},
+      {"id_externo":"anvisa:1","nome":"PRODUTO ANVISA","marca":"Vult"},
+      {"id_externo":"anvisa:2","nome":"PRODUTO EM ESTOQUE","marca":"Avon"}
+    ]}''');
     final importer = CatalogImporter(db);
-    final plan2 = await importer.plan(parsed, sourceLabel: 'reimport');
-    expect(plan2.count(ImportAction.novo), 0);
-    final byBrand = await repo.countByBrand();
-    for (final b in ['Avon', 'Natura', 'Eudora', 'O Boticário']) {
-      expect(byBrand[b], greaterThan(1000), reason: b);
-    }
-    expect(byBrand.keys.toSet(), {'Avon', 'Natura', 'Eudora', 'O Boticário'},
-        reason: 'somente as quatro marcas');
-    // Descontinuados ficam ocultos por padrão, mas continuam pesquisáveis.
-    final all = await repo.search(const CatalogQuery(text: 'kaiak', limit: 5000));
-    final visible =
-        await repo.search(const CatalogQuery(text: 'kaiak', hideDiscontinued: true, limit: 5000));
-    expect(visible.length, lessThan(all.length));
-    expect(visible.every((v) => v.product.status != CommercialStatus.descontinuado), isTrue);
-    expect(await db.select(db.storeInventory).get(), isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 5)));
+    await importer.apply(await importer.plan(parsed, sourceLabel: 'Catálogo embarcado'));
+    final emEstoque = (await repo.findByCode('anvisa:2'))!;
+    await InventoryService(db).addStock(StockEntryInput(
+        productId: emEstoque.product.id, quantity: 1, costCents: 100, saleCents: 200));
+    final manual = await repo.createManualProduct(name: 'Meu produto', brandName: 'Natura');
 
-  test('nova versão do catálogo embarcado remove marcas retiradas, preservando o estoque', () async {
-    CatalogRecord rec(String id, String name, String brand) => CatalogRecord(
-        rowNumber: 1,
-        externalId: id,
-        name: name,
-        brand: brand,
-        source: SeedLoader.anvisaSource);
-    final loader = SeedLoader(db);
-    await loader.loadParsed(
-        CatalogParseResult([
-          rec('anvisa:1', 'VULT BASE', 'Vult'),
-          rec('anvisa:2', 'VULT BATOM', 'Vult'),
-          rec('anvisa:3', 'NATURA EKOS X', 'Natura'),
-        ], [], meta: {'versao': 'v1'}),
-        source: SeedLoader.anvisaUpdateSource,
-        prune: true);
-    final batom = (await repo.findByCode('anvisa:2'))!;
-    await InventoryService(db).addStock(
-        StockEntryInput(productId: batom.product.id, quantity: 2, costCents: 100, saleCents: 200));
-
-    await loader.loadParsed(
-        CatalogParseResult([rec('anvisa:3', 'NATURA EKOS X', 'Natura')], [],
-            meta: {'versao': 'v2'}),
-        source: SeedLoader.anvisaUpdateSource,
-        prune: true);
-    expect(await repo.findByCode('anvisa:1'), isNull, reason: 'removido');
+    expect(await CatalogCleanup(db).runOnce(), 2);
+    expect(await repo.findByCode('anvisa:1'), isNull);
+    expect(await repo.findByCode('obf:7891033000001'), isNull);
     expect(await repo.findByCode('anvisa:2'), isNotNull, reason: 'está no estoque');
-    expect(await repo.findByCode('anvisa:3'), isNotNull);
-    expect((await repo.countByBrand()).keys, containsAll(['Vult', 'Natura']));
+    expect(await repo.byId(manual), isNotNull);
+    expect((await repo.countByBrand()).keys.toSet(), {'Avon', 'Natura'},
+        reason: 'marca sem produtos removida');
+    // Executa uma única vez: importações futuras do proprietário não são apagadas.
+    await importer.apply(await importer.plan(parsed, sourceLabel: 'Planilha'));
+    expect(await CatalogCleanup(db).runOnce(), isNull);
+    expect(await repo.findByCode('anvisa:1'), isNotNull);
   });
 }

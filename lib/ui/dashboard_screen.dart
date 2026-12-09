@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../app/theme.dart';
-import '../core/dates.dart';
 import '../core/money.dart';
 import '../data/database.dart';
 import '../services/inventory_service.dart';
 import 'inventory_screen.dart';
+import 'product_form_screen.dart';
 import 'widgets.dart';
 
 class _DashData {
@@ -78,16 +78,21 @@ class DashboardScreen extends StatelessWidget {
                   title: 'Catálogo',
                   trailing: TextButton(onPressed: () => onNavigate(1), child: const Text('Abrir')),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${d.products} produtos pré-cadastrados',
+                    Text(d.products == 0
+                        ? 'Nenhum produto cadastrado ainda'
+                        : '${d.products} produtos cadastrados',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: () => Navigator.push(
+                          context, MaterialPageRoute(builder: (_) => const ProductFormScreen())),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Cadastrar produto'),
+                    ),
                     const SizedBox(height: 6),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       for (final e in d.byBrand.entries) Chip(label: Text('${e.key}: ${e.value}')),
                     ]),
-                    const SizedBox(height: 8),
-                    Text('Última atualização: ${Dates.formatTime(d.lastUpdate?.appliedAt)}'
-                        '${d.lastUpdate == null ? '' : ' (${d.lastUpdate!.source})'}',
-                        style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 ),
               ],

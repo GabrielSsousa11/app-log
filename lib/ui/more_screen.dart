@@ -37,12 +37,12 @@ class MoreScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          tile(Icons.system_update_alt, 'Central de atualização', 'Importar catálogos CSV/JSON e imagens autorizadas', const UpdateCenterScreen()),
+          tile(Icons.system_update_alt, 'Central de atualização', 'Importar a sua planilha de produtos (CSV/JSON)', const UpdateCenterScreen()),
           tile(Icons.table_view, 'Importar planilha de estoque', 'Pré-visualização, validação e confirmação', const StockImportScreen()),
           tile(Icons.checklist, 'Cadastro em massa', 'Selecione vários produtos (toque longo no catálogo)', const CatalogScreen()),
           tile(Icons.local_shipping_outlined, 'Fornecedores', 'Cadastro de fornecedores', const SuppliersScreen()),
           tile(Icons.backup_outlined, 'Backup e restauração', 'Banco de dados e imagens em um arquivo .zip', const BackupScreen()),
-          tile(Icons.info_outline, 'Fontes, licenças e limitações', 'Origem dos dados do catálogo', const SourcesScreen()),
+          tile(Icons.info_outline, 'Sobre os dados', 'Como os produtos são cadastrados e privacidade', const SourcesScreen()),
         ],
       ),
     );
@@ -239,37 +239,18 @@ class SourcesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
     return Scaffold(
-      appBar: AppBar(title: const Text('Fontes e licenças')),
+      appBar: AppBar(title: const Text('Sobre os dados')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           SectionCard(
-            title: 'Catálogo embarcado',
+            title: 'Seus produtos',
             child: Text(
-              '1) ANVISA — Dados Abertos (dados.anvisa.gov.br): cosméticos regularizados das marcas '
-              'O Boticário, Eudora, Natura e Avon — 17.216 produtos. Dados abertos do Governo Federal.\n\n'
-              '2) Open Beauty Facts (world.openbeautyfacts.org): 115 produtos com código de barras e foto.\n'
-              '• Dados: Open Database License (ODbL) 1.0.\n'
-              '• Imagens: CC BY-SA 3.0, crédito: colaboradores do Open Beauty Facts.\n\n'
-              'As imagens são fotos enviadas por colaboradores, não fotografias oficiais das marcas. '
-              'Nenhum preço, código ou imagem foi inventado.',
-              style: style,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: 'Limitações',
-            child: Text(
-              '• A base da ANVISA não traz código de barras, volume, preço nem imagem. Ao escanear um código '
-              'desconhecido, localize o produto e associe o código (sempre com a sua confirmação).\n'
-              '• "Ativo" significa regularização vigente na ANVISA, não garantia de que a marca ainda vende o item. '
-              'Itens com regularização vencida/cancelada ficam como descontinuados e ocultos por padrão.\n'
-              '• Marca e categoria são deduzidas do nome oficial. Itens sem a marca identificável no nome ficaram de fora; '
-              'categorias incertas aparecem como "Não classificado" — edite para corrigir.\n'
-              '• Não é possível comprovar 100% de cobertura: itens que não são cosméticos para a ANVISA ou '
-              'regularizados por outras empresas podem faltar. Complete importando planilhas CSV/JSON.\n'
-              '• Os sites oficiais das marcas não oferecem API gratuita e recusam acesso automatizado.\n'
-              '• Confira sempre o código de barras na embalagem antes de associá-lo.',
+              'O aplicativo não traz produtos pré-cadastrados. Todos os produtos, preços e quantidades são '
+              'cadastrados por você: manualmente (Catálogo → Cadastrar produto), pelo leitor de código de barras '
+              'ou importando a sua própria planilha CSV/JSON na Central de atualização.\n\n'
+              'Códigos de barras só são associados com a sua confirmação. Fotos podem ser tiradas com a câmera '
+              'ou escolhidas na galeria.',
               style: style,
             ),
           ),

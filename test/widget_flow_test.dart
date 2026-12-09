@@ -6,7 +6,7 @@ import 'package:essence_pro/app/theme.dart';
 import 'package:essence_pro/data/database.dart';
 import 'package:essence_pro/services/app_paths.dart';
 import 'package:essence_pro/services/inventory_service.dart';
-import 'package:essence_pro/services/seed_loader.dart';
+import 'package:essence_pro/services/catalog_repository.dart';
 import 'package:essence_pro/ui/home_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -28,7 +28,6 @@ void main() {
   setUp(() async {
     tmp = Directory.systemTemp.createTempSync('essence_widget');
     db = AppDatabase(NativeDatabase.memory());
-    await SeedLoader(db).loadIfNeeded(File('assets/catalog/seed_catalog.json').readAsStringSync());
     services = AppServices(db, AppPaths(tmp), FakeEncoder());
   });
 
@@ -53,15 +52,15 @@ void main() {
     }
   }
 
-  testWidgets('dashboard mostra catálogo pré-cadastrado e estoque vazio', (tester) async {
+  testWidgets('app começa sem produtos e com estoque vazio', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(app());
     await settle(tester);
     expect(find.text('ESSENCE PRO'), findsOneWidget);
-    expect(find.textContaining('produtos pré-cadastrados'), findsOneWidget);
-    expect(find.textContaining('Natura:'), findsOneWidget);
+    expect(find.text('Nenhum produto cadastrado ainda'), findsOneWidget);
+    expect(find.text('Cadastrar produto'), findsOneWidget);
     expect(find.text('0 • 0 un.'), findsOneWidget);
   });
 
@@ -69,6 +68,8 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
+    await tester.runAsync(() => CatalogRepository(db)
+        .createManualProduct(name: 'KAIAK Urbe', brandName: 'Natura', volume: '100 ml'));
 
     await tester.pumpWidget(app());
     await settle(tester);
@@ -101,5 +102,51 @@ void main() {
     expect(items.single.item.costCents, 4500);
     expect(items.single.item.saleCents, 8990);
     expect(items.single.metrics.potentialProfitCents, 4 * (8990 - 4500));
+  });
+
+  testWidgets('cadastro manual com especificações, preço e quantidade', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Catálogo').last);
+    await settle(tester);
+    await tester.tap(find.text('Novo produto'));
+    await settle(tester);
+
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+    await tester.enterText(field('Nome do produto *'), 'Malbec Desodorante Colônia');
+    await tester.enterText(find.widgetWithText(TextField, 'Marca *'), 'O Boticário');
+    await tester.enterText(field('Volume ou peso'), '100 ml');
+    for (final (label, value) in [
+      ('Quantidade em estoque', '6'),
+      ('Estoque mínimo', '2'),
+      ('Preço de custo', '80,00'),
+      ('Preço de venda', '159,90'),
+      ('Validade', '12/2028'),
+      ('Lote', 'L123'),
+    ]) {
+      await tester.ensureVisible(field(label));
+      await tester.enterText(field(label), value);
+    }
+    await settle(tester);
+    await tester.ensureVisible(find.text('Cadastrar'));
+    await tester.tap(find.text('Cadastrar'));
+    await settle(tester);
+
+    final products = await tester.runAsync(() => db.select(db.catalogProducts).get());
+    expect(products!.single.name, 'Malbec Desodorante Colônia');
+    expect(products.single.volume, '100 ml');
+    expect(products.single.origin, ProductOrigin.manual);
+    final items = await tester.runAsync(() => InventoryService(db).list());
+    expect(items!.single.item.quantity, 6);
+    expect(items.single.item.minQuantity, 2);
+    expect(items.single.item.costCents, 8000);
+    expect(items.single.item.saleCents, 15990);
+    final batches = await tester.runAsync(() => InventoryService(db).batches(items.single.item.id));
+    expect(batches!.single.lot, 'L123');
+    expect(batches.single.expiresAt, DateTime(2028, 12, 31));
   });
 }

@@ -128,15 +128,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
               if (list.isEmpty) {
                 return EmptyState(
                   icon: Icons.search_off,
-                  title: 'Nenhum produto encontrado',
-                  message: 'Ajuste a pesquisa, importe um catálogo na Central de Atualização ou cadastre manualmente.',
+                  title: _text.isEmpty ? 'Nenhum produto cadastrado' : 'Nenhum produto encontrado',
+                  message: _text.isEmpty
+                      ? 'Cadastre seus produtos com nome, especificações, preço e quantidade em estoque.'
+                      : 'Ajuste a pesquisa ou cadastre o produto.',
                   action: widget.pickMode
                       ? null
                       : OutlinedButton.icon(
                           onPressed: () => Navigator.push(context,
                               MaterialPageRoute(builder: (_) => ProductFormScreen(initialName: _text))),
                           icon: const Icon(Icons.add),
-                          label: const Text('Cadastrar manualmente')),
+                          label: const Text('Cadastrar produto')),
                 );
               }
               return ListView.separated(
