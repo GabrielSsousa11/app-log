@@ -28,7 +28,7 @@ class EssenceProApp extends StatefulWidget {
 class _EssenceProAppState extends State<EssenceProApp> {
   AppServices? _services;
   String? _error;
-  String _status = 'Preparando banco de dados…';
+  final String _status = 'Preparando banco de dados…';
 
   @override
   void initState() {
