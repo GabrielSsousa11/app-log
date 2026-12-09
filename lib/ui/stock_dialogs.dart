@@ -75,7 +75,7 @@ Future<void> showLossSheet(BuildContext context, InventoryItem inv) async {
         const SizedBox(height: 14),
         TextField(controller: qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantidade')),
         const SizedBox(height: 10),
-        TextField(controller: note, decoration: const InputDecoration(labelText: 'Motivo (avaria, vencimento, uso interno…)')),
+        TextField(controller: note, decoration: const InputDecoration(labelText: 'Motivo', hintText: 'avaria, vencimento, uso interno…')),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: () async {

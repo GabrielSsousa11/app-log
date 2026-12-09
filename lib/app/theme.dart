@@ -23,13 +23,13 @@ ThemeData buildTheme() {
   final base = ThemeData(useMaterial3: true, colorScheme: scheme);
   return base.copyWith(
     scaffoldBackgroundColor: EssenceColors.ivory,
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: EssenceColors.ivory,
       foregroundColor: EssenceColors.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
+      titleTextStyle: base.textTheme.titleLarge?.copyWith(
           color: EssenceColors.ink, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 0.2),
     ),
     cardTheme: CardThemeData(
@@ -63,8 +63,9 @@ ThemeData buildTheme() {
           base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
     ),
     filledButtonTheme: FilledButtonThemeData(
+      // Sem cor fixa: o botão principal usa a cor primária (ameixa) e a
+      // variante "tonal" mantém o fundo claro com texto escuro legível.
       style: FilledButton.styleFrom(
-        backgroundColor: EssenceColors.plum,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),

@@ -296,23 +296,29 @@ class _InventoryCard extends StatelessWidget {
           ],
           if (inv.notes.isNotEmpty) Text('Obs.: ${inv.notes}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            FilledButton.icon(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StockEntryScreen(productId: v.id))),
-              icon: const Icon(Icons.add),
-              label: const Text('Entrada'),
+          Row(children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StockEntryScreen(productId: v.id))),
+                icon: const Icon(Icons.add),
+                label: const Text('Entrada', maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
-            FilledButton.tonalIcon(
-              onPressed: inv.quantity > 0 ? () => showSaleSheet(context, v) : null,
-              icon: const Icon(Icons.point_of_sale),
-              label: const Text('Venda'),
-            ),
-            OutlinedButton.icon(
-              onPressed: inv.quantity > 0 ? () => showLossSheet(context, inv) : null,
-              icon: const Icon(Icons.remove_circle_outline),
-              label: const Text('Baixa/perda'),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: inv.quantity > 0 ? () => showSaleSheet(context, v) : null,
+                icon: const Icon(Icons.point_of_sale),
+                label: const Text('Venda', maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
           ]),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: inv.quantity > 0 ? () => showLossSheet(context, inv) : null,
+            icon: const Icon(Icons.remove_circle_outline),
+            label: const Text('Dar baixa (perda, avaria, vencido)', maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ]),
       ),
       const SizedBox(height: 14),
@@ -393,12 +399,16 @@ class _Metric extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54)),
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            maxLines: 2,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54, height: 1.2)),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: color ?? EssenceColors.ink)),
         ),
-      ]);
+      ]));
 }

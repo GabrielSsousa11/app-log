@@ -121,7 +121,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Marca *'), 'O Boticário');
     await tester.enterText(field('Volume ou peso'), '100 ml');
     for (final (label, value) in [
-      ('Quantidade em estoque', '6'),
+      ('Quantidade', '6'),
       ('Estoque mínimo', '2'),
       ('Preço de custo', '80,00'),
       ('Preço de venda', '159,90'),

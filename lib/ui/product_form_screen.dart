@@ -205,7 +205,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               Row(children: [
                 Expanded(child: TextFormField(controller: _volume, decoration: const InputDecoration(labelText: 'Volume ou peso'))),
                 const SizedBox(width: 10),
-                Expanded(child: TextFormField(controller: _variant, decoration: const InputDecoration(labelText: 'Variante (cor/fragrância)'))),
+                Expanded(child: TextFormField(controller: _variant, decoration: const InputDecoration(labelText: 'Variante', hintText: 'cor ou fragrância'))),
               ]),
               const SizedBox(height: 10),
               TextFormField(controller: _ref, decoration: const InputDecoration(labelText: 'Código de referência')),
@@ -243,7 +243,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       controller: _qty,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(labelText: 'Quantidade em estoque'),
+                      decoration: const InputDecoration(labelText: 'Quantidade'),
                     ),
                   ),
                   const SizedBox(width: 10),
